@@ -664,6 +664,8 @@ a.hd-brand:hover #sub{text-decoration:underline}
             <a id="nlPriv" href="https://lukaszpodgorski.pl/polityka-prywatnosci/"
                target="_blank" rel="noopener"></a></div>
         </div>
+        <!-- Turnstile: pusty, dopoki NL_TS_KEY nie ma klucza; widget pojawia sie tylko na zadanie Cloudflare -->
+        <div id="nlTs"></div>
         <button id="nlGo" type="submit"></button>
         <div id="nlMsg" role="status"></div>
       </form>
@@ -1537,6 +1539,44 @@ function layout() {
 const NL_URL = "/sendy/subscribe";
 const TG_URL = "https://t.me/claude_code_pl";   // kanal z tymi samymi wydaniami
 const NL_LISTA = "Ty1TI6ayPZpGzayzEajXfA";
+
+// Cloudflare Turnstile. Boty zapisują cudze adresy POST-em prosto na /sendy/subscribe,
+// z pominięciem formularza i honeypota, więc token sprawdza bramka przed Sendy
+// (Worker sendy-gate w repo lukaszpodgorski.pl). Klucz jest publiczny i wspólny
+// z formularzami na lukaszpodgorski.pl, kursn8n.pl i przewodnikai.pl.
+// Pusty klucz = zapis idzie bez tokenu, jak dotąd. Wolno tak zostawić tylko dopóki
+// lista jest w EXEMPT_LISTS bramki, potem każdy zapis kończy się odmową.
+const NL_TS_KEY = "0x4AAAAAAG1lWYEbGhhMHsRz";
+const NL_TS_API = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const NL_TS_MS = 8000;                         // dłużej nie czekamy: decyduje bramka
+let nlTsSkrypt = null, nlTsWidget = null;
+
+// Skrypt Cloudflare dociągamy dopiero przy zapisie, nie z każdą odsłoną strony.
+function nlTsApi() {
+  if (window.turnstile) return Promise.resolve();
+  return nlTsSkrypt ||= new Promise((ok, zle) => {
+    const s = document.createElement("script");
+    s.src = NL_TS_API; s.async = true; s.onload = ok; s.onerror = zle;
+    document.head.append(s);
+  });
+}
+
+// Świeży token na każdą wysyłkę (jest jednorazowy) albo "" - nigdy nie rzuca.
+function nlTsToken() {
+  if (!NL_TS_KEY) return Promise.resolve("");
+  // Gdy Cloudflare poprosi o kliknięcie, czekamy na człowieka bez limitu.
+  let klik = false;
+  const limit = new Promise(ok => setTimeout(() => { if (!klik) ok(""); }, NL_TS_MS));
+  const proba = nlTsApi().then(() => new Promise(ok => {
+    if (nlTsWidget !== null) window.turnstile.remove(nlTsWidget);
+    nlTsWidget = window.turnstile.render("#nlTs", {
+      sitekey: NL_TS_KEY, action: "newsletter", size: "flexible", appearance: "interaction-only",
+      callback: ok, "error-callback": () => { ok(""); return true; },
+      "before-interactive-callback": () => { klik = true; },
+    });
+  })).catch(() => "");
+  return Promise.race([proba, limit]);
+}
 const NL_PO_MS = 20000;                        // ile czekamy, zanim wysunie się belka
 const NL_SEN_MS = 14 * 24 * 60 * 60 * 1000;    // jak długo śpi belka zdjęta krzyżykiem
 const LS_NL_DONE = "cct.nl.done", LS_NL_SEN = "cct.nl.snooze";
@@ -1664,12 +1704,14 @@ $("#nlForm").addEventListener("submit", async e => {
   go.textContent = U.nlSending;
   $("#nlMsg").textContent = "";
   try {
+    const tsToken = await nlTsToken();
     const odp = await fetch(NL_URL, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
       body: new URLSearchParams({
         email: mail, gdpr: "true", hp: $("#nlHp").value,
         list: NL_LISTA, subform: "yes", boolean: "true", referrer: location.href,
+        "cf-turnstile-response": tsToken,
       }),
     });
     const tresc = (await odp.text()).trim();

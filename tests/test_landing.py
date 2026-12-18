@@ -75,3 +75,11 @@ def test_teksty_newslettera_sa_w_obu_jezykach(strona):
     for klucz in KLUCZE_NL:
         assert klucz + ":" in czesc_pl, "brak %s w S.pl" % klucz
         assert klucz + ":" in czesc_en, "brak %s w S.en" % klucz
+
+
+def test_zapis_dokleja_token_turnstile(strona):
+    """Token sprawdza bramka przed Sendy; bez pola w tresci zapis bylby odrzucany."""
+    assert 'id="nlTs"' in strona
+    assert '"cf-turnstile-response": tsToken' in strona
+    assert "await nlTsToken()" in strona
+    assert not re.search(r"<script[^>]+challenges\.cloudflare\.com", strona)

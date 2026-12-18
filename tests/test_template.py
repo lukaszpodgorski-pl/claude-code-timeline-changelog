@@ -130,3 +130,15 @@ def test_przycisk_belki_stoi_przy_tekscie_a_krzyzyk_na_prawym_skraju(szablon):
 def test_belka_nie_wraca_do_kogos_kto_juz_jest_na_liscie(szablon):
     """Sendy odpowiada „Already subscribed.” - to tez znaczy, ze nie ma o co pytac."""
     assert szablon.count("setItem(LS_NL_DONE") == 2
+
+
+def test_zapis_dokleja_token_turnstile(szablon):
+    """Token sprawdza bramka przed Sendy; bez pola w tresci zapis bylby odrzucany."""
+    assert 'id="nlTs"' in szablon
+    assert '"cf-turnstile-response": tsToken' in szablon
+    assert "await nlTsToken()" in szablon
+
+
+def test_turnstile_laduje_sie_dopiero_przy_zapisie(szablon):
+    """Skrypt Cloudflare nie moze stac w <head> ani ladowac sie z kazda odslona."""
+    assert not re.search(r"<script[^>]+challenges\.cloudflare\.com", szablon)
