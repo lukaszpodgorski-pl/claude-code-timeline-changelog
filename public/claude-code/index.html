@@ -309,12 +309,15 @@ function nlTsApi() {
 // Świeży token na każdą wysyłkę (jest jednorazowy) albo "" - nigdy nie rzuca.
 function nlTsToken() {
   if (!NL_TS_KEY) return Promise.resolve("");
-  const limit = new Promise(ok => setTimeout(() => ok(""), NL_TS_MS));
+  // Gdy Cloudflare poprosi o kliknięcie, czekamy na człowieka bez limitu.
+  let klik = false;
+  const limit = new Promise(ok => setTimeout(() => { if (!klik) ok(""); }, NL_TS_MS));
   const proba = nlTsApi().then(() => new Promise(ok => {
     if (nlTsWidget !== null) window.turnstile.remove(nlTsWidget);
     nlTsWidget = window.turnstile.render("#nlTs", {
       sitekey: NL_TS_KEY, action: "newsletter", size: "flexible", appearance: "interaction-only",
       callback: ok, "error-callback": () => { ok(""); return true; },
+      "before-interactive-callback": () => { klik = true; },
     });
   })).catch(() => "");
   return Promise.race([proba, limit]);
