@@ -7779,6 +7779,7 @@
 "9d486762357dd2f09d74f8749aea67edf582997d": "Poprawiono tryb focus, który wyświetlał wiersze czasowe \"Ran N PostToolUse hooks\" pod każdą odpowiedzią",
 "9d5048f17c9c6017294dc29b902f3e0bd5af75f3": "Zmiana niekompatybilna: wyjście JSON dla --print zwraca teraz zagnieżdżone obiekty wiadomości, aby zapewnić kompatybilność z przyszłymi wersjami w miarę wprowadzania nowych pól metadanych",
 "9d50f3f481adb98aaab12fe2d470349d7cd7b452": "Poprawiono błędy schematu MCP w `/doctor` niepodające nazwy brakującego pola ani ścieżki pliku źródłowego",
+"9d55fab1f3a83a90a45d4123fa337f47fcb33d0d": "Windows: Ulepszono tryb auto, aby sprawdzał polecenie `rm` w Git Bash, którego cel nie jest wprost zapisany, na przykład `cd out && rm -rf *`, zamiast pytać o zgodę lub odmawiać wykonania",
 "9d5b13e3c6824611c9193951d74ed04e46f6f1ce": "Ulepszono czas wznawiania dużych sesji",
 "9d5e166724be9716491007a7a0f995cfbf5f38d8": "[Cloud sessions] Dodano opcję No repository: sesja w chmurze w środowisku hostowanym przez Anthropic może się teraz rozpocząć bez wyboru repozytorium",
 "9d642536f83b6147f1d7d27a171d166242743782": "Długo działające polecenia bash są teraz automatycznie przenoszone w tło zamiast przerywane. Można to dostosować przez BASH_DEFAULT_TIMEOUT_MS",
